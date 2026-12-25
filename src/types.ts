@@ -2,8 +2,47 @@ export type TapStyle = "hammer" | "hand";
 export type KeycapLabelDir = "inverted" | "upright";
 export type KeyboardSide = "left" | "right";
 export type VcamBgMode = "chroma" | "solid" | "image";
-export type AccHat = "none" | "beanie" | "crown" | "catears";
-export type AccHeadset = "none" | "gaming" | "matcha";
+export type AccHat =
+  | "none"
+  | "beanie"
+  | "cap_crown"
+  | "santa"
+  | "catears"
+  | "crown"
+  | "frog"
+  | "bunny"
+  | "panda"
+  | "shark"
+  | "witch"
+  | "straw"
+  | "beret"
+  | "halo";
+export type AccHeadset =
+  | "none"
+  | "gaming"
+  | "matcha"
+  | "classic_black"
+  | "pink_cat"
+  | "white_pro"
+  | "red_gaming"
+  | "rgb_cat";
+export type AccGlasses =
+  | "none"
+  | "pixel"
+  | "round"
+  | "dark_wayfarer"
+  | "heart_pink"
+  | "monocle";
+export type AccMask =
+  | "none"
+  | "black_cloth"
+  | "white_surgical"
+  | "bandana"
+  | "kitsune"
+  | "med_plus"
+  | "tooth_grin";
+export type AccWings = "none" | "angel" | "bat";
+export type AccExtra = "none" | "devil_horns" | "sparkles" | "ribbon" | "teru";
 export type AccCustomLayer = "front" | "back";
 export type VcamStatusKind =
   | "not_installed"
@@ -32,6 +71,10 @@ export interface AppSettings {
   vcam_fps: number;
   acc_hat: AccHat;
   acc_headset: AccHeadset;
+  acc_glasses: AccGlasses;
+  acc_mask: AccMask;
+  acc_wings: AccWings;
+  acc_extra: AccExtra;
   acc_custom_path: string;
   acc_custom_x: number;
   acc_custom_y: number;

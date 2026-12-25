@@ -2,7 +2,12 @@ import "./styles.css";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { hatThumbSvg, headsetThumbSvg } from "./accessories";
+import {
+  NONE_THUMB_SVG,
+  getAccItemsBySlot,
+  getAccLabel,
+  type AccSlot,
+} from "./accessories";
 import {
   BongoStage,
   type KeyStateEvent,
@@ -12,8 +17,12 @@ import {
 import {
   ICONS,
   type AccCustomLayer,
+  type AccExtra,
+  type AccGlasses,
   type AccHat,
   type AccHeadset,
+  type AccMask,
+  type AccWings,
   type AppSettings,
   type KeycapLabelDir,
   type KeyboardSide,
@@ -46,6 +55,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   vcam_fps: 30,
   acc_hat: "none",
   acc_headset: "none",
+  acc_glasses: "none",
+  acc_mask: "none",
+  acc_wings: "none",
+  acc_extra: "none",
   acc_custom_path: "",
   acc_custom_x: 0,
   acc_custom_y: 0,
@@ -112,6 +125,7 @@ async function initMain(): Promise<void> {
   let vcam = await invoke<VcamStatus>("get_vcam_status").catch(() => DEFAULT_VCAM);
 
   let activeTab: NavTab = "main";
+  let activeAccCat: AccSlot = "hat";
   let liveStage: BongoStage | null = null;
   let accCustomDataUrl = "";
   let accCustomLoadedPath = "";
@@ -138,6 +152,10 @@ async function initMain(): Promise<void> {
       keyboardSide: cfg.keyboard_side,
       accHat: cfg.acc_hat,
       accHeadset: cfg.acc_headset,
+      accGlasses: cfg.acc_glasses,
+      accMask: cfg.acc_mask,
+      accWings: cfg.acc_wings,
+      accExtra: cfg.acc_extra,
       accCustomDataUrl,
       accCustomX: cfg.acc_custom_x,
       accCustomY: cfg.acc_custom_y,
@@ -200,7 +218,7 @@ async function initMain(): Promise<void> {
     stream: { title: "Stream Output", sub: "Konfigurasi & pemasangan Glen Dongo Virtual Camera" },
     settings: { title: "Settings", sub: "Semua pengaturan tersimpan otomatis di lokal" },
     appearance: { title: "Appearance", sub: "Gaya ketuk, arah huruf, & posisi keyboard" },
-    accessories: { title: "Aksesoris Karakter", sub: "Topi, headset gaming, & upload PNG transparan sendiri" },
+    accessories: { title: "Aksesoris Karakter", sub: "37 aksesoris siap pakai (topi, headset, kacamata, masker, sayap, efek) & PNG kustom" },
     about: { title: "About", sub: "Tentang aplikasi, fitur utama, privasi, & info sistem" },
   };
 
@@ -450,69 +468,102 @@ async function initMain(): Promise<void> {
     }
 
     if (activeTab === "accessories") {
-      const hats: Array<{ id: AccHat; label: string }> = [
-        { id: "none", label: "Tanpa" },
-        { id: "beanie", label: "Beanie" },
-        { id: "crown", label: "Mahkota" },
-        { id: "catears", label: "Telinga" },
+      const catIcons: Record<AccSlot, string> = {
+        hat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a8 8 0 0 1 16 0v1H4z"/><path d="M2 16h20l-1 3H3z"/><circle cx="12" cy="5.5" r="1.5"/></svg>',
+        headset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/></svg>',
+        glasses: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="7.5" cy="13" r="3.5"/><circle cx="16.5" cy="13" r="3.5"/><path d="M11 13h2M4 12l1.5-5M20 12l-1.5-5"/></svg>',
+        mask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9q8-3 16 0v4q-8 6-16 0z"/><path d="M4 10H2M20 10h2M7.5 12h9"/></svg>',
+        wings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 16C7 15 4 11 3 6c3 1 5 3 6 5 1 2 2 3 2 5zM13 16c4-1 7-5 8-10-3 1-5 3-6 5-1 2-2 3-2 5z"/></svg>',
+        extra: ICONS.sparkles,
+      };
+      const catDefs: Array<{ slot: AccSlot; label: string; heading: string; hint: string; cur: string; cols3?: boolean }> = [
+        { slot: "hat", label: "Topi", heading: "Topi & Hiasan Kepala", hint: "auto-sembunyi saat Space", cur: cfg.acc_hat },
+        { slot: "headset", label: "Headset", heading: "Headset & Perlengkapan", hint: "7 model", cur: cfg.acc_headset },
+        { slot: "glasses", label: "Kacamata", heading: "Kacamata & Wajah", hint: "5 model", cur: cfg.acc_glasses },
+        { slot: "mask", label: "Masker", heading: "Masker & Penutup Wajah", hint: "6 model", cur: cfg.acc_mask },
+        { slot: "wings", label: "Sayap", heading: "Sayap (Belakang Karakter)", hint: "di belakang badan", cur: cfg.acc_wings, cols3: true },
+        { slot: "extra", label: "Lainnya", heading: "Efek & Aksesoris Lainnya", hint: "bisa digabung semua", cur: cfg.acc_extra, cols3: true },
       ];
-      const headsets: Array<{ id: AccHeadset; label: string }> = [
-        { id: "none", label: "Tanpa" },
-        { id: "gaming", label: "Gaming" },
-        { id: "matcha", label: "Matcha" },
-      ];
+      const activeDef = catDefs.find((c) => c.slot === activeAccCat) ?? catDefs[0];
+      const slotItems = getAccItemsBySlot(activeDef.slot);
       const fileName = cfg.acc_custom_path
         ? cfg.acc_custom_path.split(/[\\/]/).pop() ?? cfg.acc_custom_path
         : "Belum ada file PNG";
+      const equippedLabels: string[] = [];
+      if (cfg.acc_hat !== "none") equippedLabels.push(getAccLabel("hat", cfg.acc_hat));
+      if (cfg.acc_headset !== "none") equippedLabels.push(getAccLabel("headset", cfg.acc_headset));
+      if (cfg.acc_glasses !== "none") equippedLabels.push(getAccLabel("glasses", cfg.acc_glasses));
+      if (cfg.acc_mask !== "none") equippedLabels.push(getAccLabel("mask", cfg.acc_mask));
+      if (cfg.acc_wings !== "none") equippedLabels.push(getAccLabel("wings", cfg.acc_wings));
+      if (cfg.acc_extra !== "none") equippedLabels.push(getAccLabel("extra", cfg.acc_extra));
+      if (cfg.acc_custom_path) equippedLabels.push("PNG");
+      const summaryText = equippedLabels.length > 0 ? equippedLabels.join(" · ") : "Belum ada aksesoris dipakai";
+
+      const checkBadge = `<span class="acc-tile-check">${ICONS.check}</span>`;
+      const gridHtml = `
+        <button type="button" class="acc-tile ${activeDef.cur === "none" ? "active" : ""}" data-acc-pick="${activeDef.slot}:none">
+          ${activeDef.cur === "none" ? checkBadge : ""}
+          ${NONE_THUMB_SVG}
+          <span>Tanpa</span>
+        </button>
+        ${slotItems
+          .map((it) => {
+            const on = activeDef.cur === it.id;
+            return `<button type="button" class="acc-tile ${on ? "active" : ""}" data-acc-pick="${it.slot}:${it.id}" title="${esc(it.label)}">
+              ${on ? checkBadge : ""}
+              <img src="/accessories/${it.file}" alt="${esc(it.label)}" draggable="false" />
+              <span>${esc(it.label)}</span>
+            </button>`;
+          })
+          .join("")}
+      `;
+
       return `
         <div class="acc-grid">
           <div class="acc-left">
             <div class="card">
-              <div class="card-title">Topi / Kepala <span style="font-weight:500;font-size:10px;color:var(--text-secondary)">(auto-sembunyi saat Space)</span></div>
-              <div class="acc-choice-grid">
-                ${hats
-                  .map(
-                    (h) => `
-                  <button class="acc-tile ${cfg.acc_hat === h.id ? "active" : ""}" data-acc-hat="${h.id}">
-                    ${hatThumbSvg(h.id)}
-                    <span>${h.label}</span>
-                  </button>`
-                  )
+              <div class="card-title"><span>Kategori Aksesoris</span><span style="font-size:10px;font-weight:700;color:var(--secondary)">${equippedLabels.length} aktif</span></div>
+              <div class="acc-cat-bar">
+                ${catDefs
+                  .map((c) => {
+                    const has = c.cur !== "none" || (c.slot === "extra" && Boolean(cfg.acc_custom_path));
+                    return `<button type="button" class="acc-cat-btn ${activeAccCat === c.slot ? "active" : ""}" data-acc-cat="${c.slot}">
+                      ${has ? `<span class="acc-cat-dot"></span>` : ""}
+                      ${catIcons[c.slot]}
+                      <span>${c.label}</span>
+                    </button>`;
+                  })
                   .join("")}
               </div>
             </div>
-            <div class="card">
-              <div class="card-title">Headset Gaming</div>
-              <div class="acc-choice-grid cols-3">
-                ${headsets
-                  .map(
-                    (hs) => `
-                  <button class="acc-tile ${cfg.acc_headset === hs.id ? "active" : ""}" data-acc-headset="${hs.id}">
-                    ${headsetThumbSvg(hs.id)}
-                    <span>${hs.label}</span>
-                  </button>`
-                  )
-                  .join("")}
+            <div class="card" style="${activeAccCat === "extra" ? "" : "flex:1;min-height:0"}">
+              <div class="card-title"><span>${activeDef.heading}</span><span style="font-size:9.5px;font-weight:600;color:var(--text-secondary)">${activeDef.hint}</span></div>
+              <div class="acc-item-grid ${activeDef.cols3 ? "cols-3" : ""}">
+                ${gridHtml}
               </div>
             </div>
-            <div class="card">
-              <div class="card-title">Aksesoris PNG Sendiri (Offline)</div>
-              <div class="btn-row" style="align-items:center;gap:6px">
-                <button class="btn btn-secondary btn-sm" id="btn-acc-pick">Pilih PNG</button>
-                ${cfg.acc_custom_path ? `<button class="btn btn-danger btn-sm" id="btn-acc-clear">${ICONS.trash}<span>Hapus</span></button>` : ""}
-                <span style="font-size:10px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${esc(cfg.acc_custom_path)}">${esc(fileName)}</span>
-              </div>
-              <div class="acc-slider-row"><span>Posisi X (${cfg.acc_custom_x})</span><input type="range" id="acc-x" min="-200" max="200" step="2" value="${cfg.acc_custom_x}" ${cfg.acc_custom_path ? "" : "disabled"} /></div>
-              <div class="acc-slider-row"><span>Posisi Y (${cfg.acc_custom_y})</span><input type="range" id="acc-y" min="-200" max="200" step="2" value="${cfg.acc_custom_y}" ${cfg.acc_custom_path ? "" : "disabled"} /></div>
-              <div class="acc-slider-row"><span>Ukuran (${cfg.acc_custom_scale}%)</span><input type="range" id="acc-scale" min="20" max="200" step="5" value="${cfg.acc_custom_scale}" ${cfg.acc_custom_path ? "" : "disabled"} /></div>
-              <div class="seg-row" style="margin-top:8px;gap:6px;align-items:center;justify-content:space-between">
-                <span style="font-size:10.5px;font-weight:700;color:var(--text-secondary)">Layer</span>
-                <div style="display:flex;gap:5px">
-                  <button class="seg-btn ${cfg.acc_custom_layer === "front" ? "active" : ""}" data-acc-layer="front" ${cfg.acc_custom_path ? "" : "disabled"}>Depan</button>
-                  <button class="seg-btn ${cfg.acc_custom_layer === "back" ? "active" : ""}" data-acc-layer="back" ${cfg.acc_custom_path ? "" : "disabled"}>Belakang</button>
-                </div>
-              </div>
-            </div>
+            ${
+              activeAccCat === "extra"
+                ? `<div class="card">
+                    <div class="card-title"><span>Aksesoris PNG Sendiri (Offline)</span></div>
+                    <div class="btn-row" style="align-items:center;gap:6px">
+                      <button class="btn btn-secondary btn-sm" id="btn-acc-pick">Pilih PNG</button>
+                      ${cfg.acc_custom_path ? `<button class="btn btn-danger btn-sm" id="btn-acc-clear">${ICONS.trash}<span>Hapus</span></button>` : ""}
+                      <span style="font-size:10px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1" title="${esc(cfg.acc_custom_path)}">${esc(fileName)}</span>
+                    </div>
+                    <div class="acc-slider-row"><span>Posisi X (${cfg.acc_custom_x})</span><input type="range" id="acc-x" min="-200" max="200" step="2" value="${cfg.acc_custom_x}" ${cfg.acc_custom_path ? "" : "disabled"} /></div>
+                    <div class="acc-slider-row"><span>Posisi Y (${cfg.acc_custom_y})</span><input type="range" id="acc-y" min="-200" max="200" step="2" value="${cfg.acc_custom_y}" ${cfg.acc_custom_path ? "" : "disabled"} /></div>
+                    <div class="acc-slider-row"><span>Ukuran (${cfg.acc_custom_scale}%)</span><input type="range" id="acc-scale" min="20" max="200" step="5" value="${cfg.acc_custom_scale}" ${cfg.acc_custom_path ? "" : "disabled"} /></div>
+                    <div class="seg-row" style="margin-top:6px;gap:6px;align-items:center;justify-content:space-between">
+                      <span style="font-size:10.2px;font-weight:700;color:var(--text-secondary)">Layer</span>
+                      <div style="display:flex;gap:5px">
+                        <button class="seg-btn ${cfg.acc_custom_layer === "front" ? "active" : ""}" data-acc-layer="front" ${cfg.acc_custom_path ? "" : "disabled"}>Depan</button>
+                        <button class="seg-btn ${cfg.acc_custom_layer === "back" ? "active" : ""}" data-acc-layer="back" ${cfg.acc_custom_path ? "" : "disabled"}>Belakang</button>
+                      </div>
+                    </div>
+                  </div>`
+                : ""
+            }
           </div>
           <div class="card preview-card">
             <div class="preview-head">
@@ -524,8 +575,8 @@ async function initMain(): Promise<void> {
             </div>
             <div class="dir-status" style="gap:8px">
               <div style="min-width:0">
-                <strong>Aksesoris Aktif</strong>
-                <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${cfg.acc_hat === "none" ? "Tanpa" : cfg.acc_hat} · ${cfg.acc_headset === "none" ? "Tanpa" : cfg.acc_headset}${cfg.acc_custom_path ? " · PNG" : ""}</span>
+                <strong>Aksesoris Aktif (${equippedLabels.length})</strong>
+                <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(summaryText)}">${esc(summaryText)}</span>
               </div>
               <button class="btn btn-secondary btn-sm" style="flex-shrink:0" id="btn-acc-reset">Lepas Semua</button>
             </div>
@@ -551,7 +602,7 @@ async function initMain(): Promise<void> {
           <div class="about-hero-body">
             <div class="about-title-row">
               <span class="about-title">Glen Dongo</span>
-              <span class="about-badge accent">v0.1.0</span>
+              <span class="about-badge accent">v0.2.0</span>
               <span class="about-badge safe">100% Offline</span>
               <span class="about-badge">Virtual Camera</span>
             </div>
@@ -600,7 +651,7 @@ async function initMain(): Promise<void> {
             <div class="card about-card" style="flex:1">
               <div class="card-title">${ICONS.info}<span>Info &amp; Status Sistem</span></div>
               <div class="about-kv-list">
-                <div class="about-kv"><span>Versi Aplikasi</span><strong>0.1.0</strong></div>
+                <div class="about-kv"><span>Versi Aplikasi</span><strong>0.2.0</strong></div>
                 <div class="about-kv"><span>Kamera Virtual</span><span class="pill ${badge.cls}"><span class="dot"></span>${badge.label}</span></div>
                 <div class="about-kv"><span>Nama Device</span><strong title="${esc(vcam.device_name)}">Glen Dongo VCam</strong></div>
                 <div class="about-kv"><span>Output Saat Ini</span><strong>${cfg.vcam_width}×${cfg.vcam_height} · ${cfg.vcam_fps} FPS</strong></div>
@@ -763,14 +814,21 @@ async function initMain(): Promise<void> {
         saveCfg({ accent_color: b.dataset.accentColor! });
       });
     });
-    document.querySelectorAll<HTMLButtonElement>("[data-acc-hat]").forEach((b) => {
+    document.querySelectorAll<HTMLButtonElement>("[data-acc-cat]").forEach((b) => {
       b.addEventListener("click", () => {
-        saveCfg({ acc_hat: b.dataset.accHat as AccHat });
+        activeAccCat = b.dataset.accCat as AccSlot;
+        render();
       });
     });
-    document.querySelectorAll<HTMLButtonElement>("[data-acc-headset]").forEach((b) => {
+    document.querySelectorAll<HTMLButtonElement>("[data-acc-pick]").forEach((b) => {
       b.addEventListener("click", () => {
-        saveCfg({ acc_headset: b.dataset.accHeadset as AccHeadset });
+        const [slot, id] = b.dataset.accPick!.split(":");
+        if (slot === "hat") saveCfg({ acc_hat: id as AccHat });
+        else if (slot === "headset") saveCfg({ acc_headset: id as AccHeadset });
+        else if (slot === "glasses") saveCfg({ acc_glasses: id as AccGlasses });
+        else if (slot === "mask") saveCfg({ acc_mask: id as AccMask });
+        else if (slot === "wings") saveCfg({ acc_wings: id as AccWings });
+        else if (slot === "extra") saveCfg({ acc_extra: id as AccExtra });
       });
     });
     document.querySelectorAll<HTMLButtonElement>("[data-acc-layer]").forEach((b) => {
@@ -791,6 +849,10 @@ async function initMain(): Promise<void> {
       saveCfg({
         acc_hat: "none",
         acc_headset: "none",
+        acc_glasses: "none",
+        acc_mask: "none",
+        acc_wings: "none",
+        acc_extra: "none",
         acc_custom_path: "",
         acc_custom_x: 0,
         acc_custom_y: 0,
@@ -801,7 +863,7 @@ async function initMain(): Promise<void> {
     document.getElementById("btn-about-copy")?.addEventListener("click", async (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
       const summary = [
-        "Glen Dongo v0.1.0 (Windows 64-bit, offline)",
+        "Glen Dongo v0.2.0 (Windows 64-bit, offline)",
         `ID: id.glendongo.companion`,
         `Virtual Camera: ${vcam.device_name} (${vcam.state})`,
         `Output: ${cfg.vcam_width}x${cfg.vcam_height} @ ${cfg.vcam_fps} FPS`,

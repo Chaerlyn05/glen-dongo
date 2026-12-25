@@ -1,0 +1,46 @@
+// AUTO-GENERATED from public/accessories/manifest.json — single source of truth with src/accessories.ts
+#[derive(Clone, Copy)]
+pub struct AccEntry { pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub bytes: &'static [u8] }
+pub fn lookup_acc(slot: &str, id: &str) -> Option<AccEntry> {
+    if id.is_empty() || id == "none" { return None; }
+    match (slot, id) {
+        ("hat", "beanie") => Some(AccEntry { x: 190.00, y: 0.00, w: 218.00, h: 111.50, bytes: include_bytes!("../../public/accessories/hat_beanie.png") }),
+        ("hat", "cap_crown") => Some(AccEntry { x: 181.00, y: 5.50, w: 236.00, h: 110.00, bytes: include_bytes!("../../public/accessories/hat_cap_crown.png") }),
+        ("hat", "santa") => Some(AccEntry { x: 188.00, y: 7.00, w: 261.50, h: 116.50, bytes: include_bytes!("../../public/accessories/hat_santa.png") }),
+        ("hat", "catears") => Some(AccEntry { x: 201.50, y: 4.00, w: 195.00, h: 85.00, bytes: include_bytes!("../../public/accessories/hat_catears.png") }),
+        ("hat", "crown") => Some(AccEntry { x: 221.00, y: 0.00, w: 150.50, h: 80.00, bytes: include_bytes!("../../public/accessories/hat_crown.png") }),
+        ("hat", "frog") => Some(AccEntry { x: 188.00, y: 0.00, w: 222.00, h: 113.50, bytes: include_bytes!("../../public/accessories/hat_frog.png") }),
+        ("hat", "bunny") => Some(AccEntry { x: 203.00, y: 0.00, w: 192.00, h: 89.00, bytes: include_bytes!("../../public/accessories/hat_bunny.png") }),
+        ("hat", "panda") => Some(AccEntry { x: 188.00, y: 3.00, w: 222.00, h: 110.50, bytes: include_bytes!("../../public/accessories/hat_panda.png") }),
+        ("hat", "shark") => Some(AccEntry { x: 182.00, y: 0.00, w: 234.00, h: 127.50, bytes: include_bytes!("../../public/accessories/hat_shark.png") }),
+        ("hat", "witch") => Some(AccEntry { x: 175.50, y: 0.00, w: 247.00, h: 119.50, bytes: include_bytes!("../../public/accessories/hat_witch.png") }),
+        ("hat", "straw") => Some(AccEntry { x: 173.00, y: 8.00, w: 252.00, h: 109.00, bytes: include_bytes!("../../public/accessories/hat_straw.png") }),
+        ("hat", "beret") => Some(AccEntry { x: 206.50, y: 5.00, w: 191.00, h: 91.50, bytes: include_bytes!("../../public/accessories/hat_beret.png") }),
+        ("hat", "halo") => Some(AccEntry { x: 214.00, y: 0.00, w: 170.00, h: 45.50, bytes: include_bytes!("../../public/accessories/hat_halo.png") }),
+        ("headset", "gaming") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_gaming.png") }),
+        ("headset", "matcha") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_matcha.png") }),
+        ("headset", "classic_black") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_classic_black.png") }),
+        ("headset", "pink_cat") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_pink_cat.png") }),
+        ("headset", "white_pro") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_white_pro.png") }),
+        ("headset", "red_gaming") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_red_gaming.png") }),
+        ("headset", "rgb_cat") => Some(AccEntry { x: 157.50, y: 0.50, w: 283.00, h: 253.00, bytes: include_bytes!("../../public/accessories/headset_rgb_cat.png") }),
+        ("glasses", "pixel") => Some(AccEntry { x: 185.00, y: 145.00, w: 228.00, h: 72.00, bytes: include_bytes!("../../public/accessories/glasses_pixel.png") }),
+        ("glasses", "round") => Some(AccEntry { x: 176.50, y: 116.50, w: 245.00, h: 103.00, bytes: include_bytes!("../../public/accessories/glasses_round.png") }),
+        ("glasses", "dark_wayfarer") => Some(AccEntry { x: 180.50, y: 136.00, w: 237.00, h: 76.00, bytes: include_bytes!("../../public/accessories/glasses_dark_wayfarer.png") }),
+        ("glasses", "heart_pink") => Some(AccEntry { x: 202.00, y: 124.50, w: 194.00, h: 88.00, bytes: include_bytes!("../../public/accessories/glasses_heart_pink.png") }),
+        ("glasses", "monocle") => Some(AccEntry { x: 294.50, y: 115.50, w: 109.50, h: 138.50, bytes: include_bytes!("../../public/accessories/glasses_monocle.png") }),
+        ("mask", "black_cloth") => Some(AccEntry { x: 177.50, y: 191.50, w: 243.00, h: 82.50, bytes: include_bytes!("../../public/accessories/mask_black_cloth.png") }),
+        ("mask", "white_surgical") => Some(AccEntry { x: 177.50, y: 191.50, w: 243.00, h: 82.50, bytes: include_bytes!("../../public/accessories/mask_white_surgical.png") }),
+        ("mask", "bandana") => Some(AccEntry { x: 175.50, y: 193.00, w: 247.00, h: 98.50, bytes: include_bytes!("../../public/accessories/mask_bandana.png") }),
+        ("mask", "kitsune") => Some(AccEntry { x: 174.50, y: 148.50, w: 249.00, h: 133.00, bytes: include_bytes!("../../public/accessories/mask_kitsune.png") }),
+        ("mask", "med_plus") => Some(AccEntry { x: 177.50, y: 191.50, w: 243.00, h: 82.50, bytes: include_bytes!("../../public/accessories/mask_med_plus.png") }),
+        ("mask", "tooth_grin") => Some(AccEntry { x: 177.50, y: 191.50, w: 243.00, h: 84.50, bytes: include_bytes!("../../public/accessories/mask_tooth_grin.png") }),
+        ("wings", "angel") => Some(AccEntry { x: 54.50, y: 78.50, w: 489.00, h: 176.00, bytes: include_bytes!("../../public/accessories/wings_angel.png") }),
+        ("wings", "bat") => Some(AccEntry { x: 62.50, y: 106.00, w: 473.00, h: 127.50, bytes: include_bytes!("../../public/accessories/wings_bat.png") }),
+        ("extra", "devil_horns") => Some(AccEntry { x: 202.00, y: 8.00, w: 194.00, h: 81.00, bytes: include_bytes!("../../public/accessories/extra_devil_horns.png") }),
+        ("extra", "sparkles") => Some(AccEntry { x: 113.50, y: 28.00, w: 378.50, h: 132.00, bytes: include_bytes!("../../public/accessories/extra_sparkles.png") }),
+        ("extra", "ribbon") => Some(AccEntry { x: 164.00, y: 37.00, w: 100.50, h: 85.00, bytes: include_bytes!("../../public/accessories/extra_ribbon.png") }),
+        ("extra", "teru") => Some(AccEntry { x: 424.00, y: 0.00, w: 72.50, h: 159.00, bytes: include_bytes!("../../public/accessories/extra_teru.png") }),
+        _ => None,
+    }
+}

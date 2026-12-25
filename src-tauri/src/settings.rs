@@ -25,8 +25,12 @@ pub struct AppSettings {
     pub vcam_width: u32,       // default 720
     pub vcam_height: u32,      // default 1280
     pub vcam_fps: u32,         // 30 or 60
-    pub acc_hat: String,       // "none" | "beanie" | "crown" | "catears"
-    pub acc_headset: String,   // "none" | "gaming" | "matcha"
+    pub acc_hat: String,          // "none" | 13 hats
+    pub acc_headset: String,      // "none" | 7 headsets
+    pub acc_glasses: String,      // "none" | 5 glasses
+    pub acc_mask: String,         // "none" | 6 masks
+    pub acc_wings: String,        // "none" | 2 wings
+    pub acc_extra: String,        // "none" | 4 extras
     pub acc_custom_path: String,
     pub acc_custom_x: i32,     // -200..200 scene px offset
     pub acc_custom_y: i32,     // -200..200 scene px offset
@@ -56,6 +60,10 @@ impl Default for AppSettings {
             vcam_fps: 30,
             acc_hat: "none".to_string(),
             acc_headset: "none".to_string(),
+            acc_glasses: "none".to_string(),
+            acc_mask: "none".to_string(),
+            acc_wings: "none".to_string(),
+            acc_extra: "none".to_string(),
             acc_custom_path: String::new(),
             acc_custom_x: 0,
             acc_custom_y: 0,
@@ -103,11 +111,64 @@ impl AppSettings {
             self.vcam_width = 720;
             self.vcam_height = 1280;
         }
-        if !matches!(self.acc_hat.as_str(), "none" | "beanie" | "crown" | "catears") {
+        if !matches!(
+            self.acc_hat.as_str(),
+            "none"
+                | "beanie"
+                | "cap_crown"
+                | "santa"
+                | "catears"
+                | "crown"
+                | "frog"
+                | "bunny"
+                | "panda"
+                | "shark"
+                | "witch"
+                | "straw"
+                | "beret"
+                | "halo"
+        ) {
             self.acc_hat = "none".to_string();
         }
-        if !matches!(self.acc_headset.as_str(), "none" | "gaming" | "matcha") {
+        if !matches!(
+            self.acc_headset.as_str(),
+            "none"
+                | "gaming"
+                | "matcha"
+                | "classic_black"
+                | "pink_cat"
+                | "white_pro"
+                | "red_gaming"
+                | "rgb_cat"
+        ) {
             self.acc_headset = "none".to_string();
+        }
+        if !matches!(
+            self.acc_glasses.as_str(),
+            "none" | "pixel" | "round" | "dark_wayfarer" | "heart_pink" | "monocle"
+        ) {
+            self.acc_glasses = "none".to_string();
+        }
+        if !matches!(
+            self.acc_mask.as_str(),
+            "none"
+                | "black_cloth"
+                | "white_surgical"
+                | "bandana"
+                | "kitsune"
+                | "med_plus"
+                | "tooth_grin"
+        ) {
+            self.acc_mask = "none".to_string();
+        }
+        if !matches!(self.acc_wings.as_str(), "none" | "angel" | "bat") {
+            self.acc_wings = "none".to_string();
+        }
+        if !matches!(
+            self.acc_extra.as_str(),
+            "none" | "devil_horns" | "sparkles" | "ribbon" | "teru"
+        ) {
+            self.acc_extra = "none".to_string();
         }
         self.acc_custom_x = self.acc_custom_x.clamp(-200, 200);
         self.acc_custom_y = self.acc_custom_y.clamp(-200, 200);
@@ -329,6 +390,10 @@ mod tests {
         let mut s = AppSettings {
             acc_hat: "spaceship".into(),
             acc_headset: "banana".into(),
+            acc_glasses: "laser".into(),
+            acc_mask: "bucket".into(),
+            acc_wings: "jetpack".into(),
+            acc_extra: "meteor".into(),
             acc_custom_x: 999,
             acc_custom_y: -999,
             acc_custom_scale: 5,
@@ -338,10 +403,31 @@ mod tests {
         s.sanitize();
         assert_eq!(s.acc_hat, "none");
         assert_eq!(s.acc_headset, "none");
+        assert_eq!(s.acc_glasses, "none");
+        assert_eq!(s.acc_mask, "none");
+        assert_eq!(s.acc_wings, "none");
+        assert_eq!(s.acc_extra, "none");
         assert_eq!(s.acc_custom_x, 200);
         assert_eq!(s.acc_custom_y, -200);
         assert_eq!(s.acc_custom_scale, 20);
         assert_eq!(s.acc_custom_layer, "front");
+
+        let mut valid = AppSettings {
+            acc_hat: "shark".into(),
+            acc_headset: "rgb_cat".into(),
+            acc_glasses: "pixel".into(),
+            acc_mask: "kitsune".into(),
+            acc_wings: "angel".into(),
+            acc_extra: "teru".into(),
+            ..AppSettings::default()
+        };
+        valid.sanitize();
+        assert_eq!(valid.acc_hat, "shark");
+        assert_eq!(valid.acc_headset, "rgb_cat");
+        assert_eq!(valid.acc_glasses, "pixel");
+        assert_eq!(valid.acc_mask, "kitsune");
+        assert_eq!(valid.acc_wings, "angel");
+        assert_eq!(valid.acc_extra, "teru");
     }
 
     #[test]

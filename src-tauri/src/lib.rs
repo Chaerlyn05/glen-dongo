@@ -1,3 +1,4 @@
+mod acc_sprites;
 mod input_hook;
 mod settings;
 mod vcam;

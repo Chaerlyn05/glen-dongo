@@ -1,9 +1,13 @@
 import deskKeymapRaw from "../public/layers/desk-keymap.json";
-import { renderHatSceneSvg, renderHeadsetSceneSvg } from "./accessories";
+import { accSceneImgStyle, getAccItem } from "./accessories";
 import {
   type AccCustomLayer,
+  type AccExtra,
+  type AccGlasses,
   type AccHat,
   type AccHeadset,
+  type AccMask,
+  type AccWings,
   type KeycapLabelDir,
   type KeyboardSide,
   type TapStyle,
@@ -198,9 +202,8 @@ export class BongoStage {
   private deskImg!: HTMLImageElement;
   private deskSvg!: SVGSVGElement;
   private bodyEl!: HTMLImageElement;
-  private accSvg!: SVGSVGElement;
-  private accHeadsetGroup!: SVGGElement;
-  private accHatGroup!: SVGGElement;
+  private accBackLayer!: HTMLElement;
+  private accFrontLayer!: HTMLElement;
   private customBackEl!: HTMLImageElement;
   private customFrontEl!: HTMLImageElement;
   private handsSvg!: SVGSVGElement;
@@ -255,6 +258,10 @@ export class BongoStage {
   private keyboardSide: KeyboardSide = "left";
   private accHat: AccHat = "none";
   private accHeadset: AccHeadset = "none";
+  private accGlasses: AccGlasses = "none";
+  private accMask: AccMask = "none";
+  private accWings: AccWings = "none";
+  private accExtra: AccExtra = "none";
   private accCustomDataUrl = "";
   private accCustomX = 0;
   private accCustomY = 0;
@@ -314,17 +321,15 @@ export class BongoStage {
     this.container.innerHTML = `
       <div class="bongo-scene" data-bongo-scene>
         <div class="bongo-mirror" data-bongo-mirror>
-          <!-- Layer 0: Custom PNG accessory (back) -->
+          <!-- Layer 0: Custom PNG accessory (back) + Wings behind Cool -->
           <img class="bongo-custom-acc bongo-custom-back" data-custom-back alt="" draggable="false" style="display:none" />
+          <div class="bongo-acc-layer bongo-acc-back" data-acc-back aria-hidden="true"></div>
 
           <!-- Layer 1: Cool character behind beveled cream desk -->
           <img class="bongo-body" src="/layers/cool-normal.png" alt="Glen Dongo" draggable="false" />
 
-          <!-- Layer 1b: Crisp vector headset & hat locked to Cool's head bounce/shake -->
-          <svg class="bongo-acc-svg" data-acc-svg viewBox="0 0 600 420" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <g data-acc-headset></g>
-            <g data-acc-hat></g>
-          </svg>
+          <!-- Layer 1b: Unified 2x PNG accessories locked to Cool's head bounce/shake -->
+          <div class="bongo-acc-layer bongo-acc-front" data-acc-front aria-hidden="true"></div>
 
           <!-- Layer 2: 3x->2x HD deterministic cream desk & compact 15-key keyboard -->
           <img class="bongo-desk-img" data-desk-img src="${paths.deskSrc}" alt="" draggable="false" />
@@ -428,9 +433,8 @@ export class BongoStage {
     this.deskImg = this.container.querySelector("[data-desk-img]") as HTMLImageElement;
     this.deskSvg = this.container.querySelector("[data-bongo-desk]") as SVGSVGElement;
     this.bodyEl = this.container.querySelector(".bongo-body") as HTMLImageElement;
-    this.accSvg = this.container.querySelector("[data-acc-svg]") as SVGSVGElement;
-    this.accHeadsetGroup = this.container.querySelector("[data-acc-headset]") as SVGGElement;
-    this.accHatGroup = this.container.querySelector("[data-acc-hat]") as SVGGElement;
+    this.accBackLayer = this.container.querySelector("[data-acc-back]") as HTMLElement;
+    this.accFrontLayer = this.container.querySelector("[data-acc-front]") as HTMLElement;
     this.customBackEl = this.container.querySelector("[data-custom-back]") as HTMLImageElement;
     this.customFrontEl = this.container.querySelector("[data-custom-front]") as HTMLImageElement;
     this.handsSvg = this.container.querySelector("[data-hands-svg]") as SVGSVGElement;
@@ -488,6 +492,10 @@ export class BongoStage {
     keyboardSide?: KeyboardSide;
     accHat?: AccHat;
     accHeadset?: AccHeadset;
+    accGlasses?: AccGlasses;
+    accMask?: AccMask;
+    accWings?: AccWings;
+    accExtra?: AccExtra;
     accCustomDataUrl?: string;
     accCustomX?: number;
     accCustomY?: number;
@@ -500,8 +508,6 @@ export class BongoStage {
     const nextTapStyle: TapStyle = opts.tapStyle === "hand" ? "hand" : "hammer";
     const nextDir: KeycapLabelDir = opts.keycapLabelDir === "inverted" ? "inverted" : "upright";
     const nextSide: KeyboardSide = opts.keyboardSide === "right" ? "right" : "left";
-    const nextHat: AccHat = opts.accHat ?? "none";
-    const nextHeadset: AccHeadset = opts.accHeadset ?? "none";
 
     const tapChanged = this.tapStyle !== nextTapStyle;
     const modeChanged =
@@ -510,8 +516,12 @@ export class BongoStage {
     this.tapStyle = nextTapStyle;
     this.keycapLabelDir = nextDir;
     this.keyboardSide = nextSide;
-    this.accHat = nextHat;
-    this.accHeadset = nextHeadset;
+    this.accHat = opts.accHat ?? "none";
+    this.accHeadset = opts.accHeadset ?? "none";
+    this.accGlasses = opts.accGlasses ?? "none";
+    this.accMask = opts.accMask ?? "none";
+    this.accWings = opts.accWings ?? "none";
+    this.accExtra = opts.accExtra ?? "none";
     this.accCustomDataUrl = opts.accCustomDataUrl ?? "";
     this.accCustomX = Math.max(-200, Math.min(200, opts.accCustomX ?? 0));
     this.accCustomY = Math.max(-200, Math.min(200, opts.accCustomY ?? 0));
@@ -521,8 +531,7 @@ export class BongoStage {
     this.speed = Math.max(0.4, Math.min(2.2, opts.speed));
     this.opacity = Math.max(25, Math.min(100, opts.opacity));
 
-    this.accHeadsetGroup.innerHTML = renderHeadsetSceneSvg(this.accHeadset);
-    this.accHatGroup.innerHTML = renderHatSceneSvg(this.accHat);
+    this.renderAccessories();
     this.syncCustomAccessory();
 
     if (modeChanged) {
@@ -603,13 +612,39 @@ export class BongoStage {
     apply(this.customFrontEl, has && !isBack);
   }
 
+  private renderAccessories(): void {
+    const imgTag = (slot: "hat" | "headset" | "glasses" | "mask" | "wings" | "extra", id: string) => {
+      const it = getAccItem(slot, id);
+      if (!it) return "";
+      return `<img class="bongo-acc-item" data-acc-slot="${slot}" src="/accessories/${it.file}" alt="" draggable="false" style="${accSceneImgStyle(it)}" />`;
+    };
+    this.accBackLayer.innerHTML = imgTag("wings", this.accWings);
+    this.accFrontLayer.innerHTML = [
+      imgTag("mask", this.accMask),
+      imgTag("glasses", this.accGlasses),
+      imgTag("headset", this.accHeadset),
+      imgTag("hat", this.accHat),
+      imgTag("extra", this.accExtra),
+    ].join("");
+    this.syncKetibanAccVisibility();
+  }
+
+  private syncKetibanAccVisibility(): void {
+    const bonked = this.coolExpr === "ketiban";
+    const hatEl = this.accFrontLayer.querySelector<HTMLElement>('[data-acc-slot="hat"]');
+    if (hatEl) hatEl.style.display = bonked ? "none" : "block";
+    const extraEl = this.accFrontLayer.querySelector<HTMLElement>('[data-acc-slot="extra"]');
+    if (extraEl) {
+      extraEl.style.display = bonked && this.accExtra === "devil_horns" ? "none" : "block";
+    }
+  }
+
   private updateBodySrc(): void {
     const bodySrc = COOL_BODY_SRC[this.coolExpr];
     if (this.bodyEl.getAttribute("src") !== bodySrc) {
       this.bodyEl.setAttribute("src", bodySrc);
     }
-    // Auto-hide hat during Space ketiban bonk so it never clashes with the falling hammer!
-    this.accHatGroup.style.display = this.coolExpr === "ketiban" ? "none" : "inline";
+    this.syncKetibanAccVisibility();
   }
 
   private updateCoolExpression(key: string, down: boolean): void {
@@ -796,7 +831,8 @@ export class BongoStage {
     const sy = this.coolShakeOffset.dy - this.bodyBounce * 3.0;
     const tfStr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
     this.bodyEl.style.transform = tfStr;
-    this.accSvg.style.transform = tfStr;
+    this.accBackLayer.style.transform = tfStr;
+    this.accFrontLayer.style.transform = tfStr;
     this.customBackEl.style.transform = `translate(-50%, -50%) ${tfStr}`;
     this.customFrontEl.style.transform = `translate(-50%, -50%) ${tfStr}`;
   }

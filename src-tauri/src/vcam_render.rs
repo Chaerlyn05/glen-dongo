@@ -5,6 +5,7 @@
 //! directly into a bottom-up BGR24 buffer (DirectShow `MEDIASUBTYPE_RGB24`), zero Tauri IPC.
 //! Supports all 4 combinations: (Kiri | Kanan) x (Tegak | Terbalik), identical to `bongo-stage.ts`.
 
+use crate::acc_sprites;
 use crate::settings::AppSettings;
 use image::imageops::FilterType;
 use image::RgbaImage;
@@ -583,6 +584,7 @@ pub struct VCamRenderer {
     cached_bg_rgba: Option<Vec<u8>>,
     cached_acc_path: String,
     cached_acc_img: Option<RgbaImage>,
+    cached_acc_sprites: HashMap<(String, String, u32, u32), RgbaImage>,
     cached_desk_key: Option<(u32, u32, u8, bool)>,
     cached_desk_y: i32,
     cached_desk_pm: Option<Pixmap>,
@@ -805,300 +807,45 @@ fn draw_paw(
     }
 }
 
-fn draw_headset_vec(pm: &mut Pixmap, kind: &str, tf: Transform) {
-    if kind == "none" {
+fn draw_acc_sprite(
+    cache: &mut HashMap<(String, String, u32, u32), RgbaImage>,
+    pm: &mut Pixmap,
+    slot: &str,
+    id: &str,
+    ox: f32,
+    oy: f32,
+    draw_w: f32,
+    scale: f32,
+    shake_dx: f32,
+    bounce_plus_shake_dy: f32,
+    mirror: bool,
+    opacity: f32,
+) {
+    let Some(entry) = acc_sprites::lookup_acc(slot, id) else {
         return;
-    }
-    let is_matcha = kind == "matcha";
-    let shell = if is_matcha {
-        Color::from_rgba8(0xF3, 0xF1, 0xEC, 255)
-    } else {
-        Color::from_rgba8(0x26, 0x2A, 0x2E, 255)
     };
-    let shell_hi = if is_matcha {
-        Color::from_rgba8(0xFF, 0xFF, 0xFF, 165)
+    let tw = (entry.w * scale).round().max(1.0) as u32;
+    let th = (entry.h * scale).round().max(1.0) as u32;
+    let key = (slot.to_string(), id.to_string(), tw, th);
+    if !cache.contains_key(&key) {
+        if cache.len() > 24 {
+            cache.clear();
+        }
+        let raw = image::load_from_memory(entry.bytes)
+            .expect("embedded accessory PNG invalid")
+            .into_rgba8();
+        let rz = image::imageops::resize(&raw, tw, th, FilterType::CatmullRom);
+        cache.insert(key.clone(), rz);
+    }
+    let img = cache.get(&key).unwrap();
+    let sx_flip = if mirror { -1.0 } else { 1.0 };
+    let dx = if mirror {
+        ox + draw_w - (entry.x + entry.w) * scale + shake_dx * sx_flip * scale
     } else {
-        Color::from_rgba8(0x44, 0x4B, 0x52, 165)
+        ox + entry.x * scale + shake_dx * scale
     };
-    let accent = if is_matcha {
-        Color::from_rgba8(0x24, 0x73, 0x56, 255)
-    } else {
-        Color::from_rgba8(0xF0, 0x7C, 0x42, 255)
-    };
-    let accent_glow = if is_matcha {
-        Color::from_rgba8(0x4F, 0xB2, 0x8D, 225)
-    } else {
-        Color::from_rgba8(0xFF, 0xA8, 0x6B, 225)
-    };
-    let cushion = if is_matcha {
-        Color::from_rgba8(0x3A, 0x44, 0x3E, 255)
-    } else {
-        Color::from_rgba8(0x18, 0x1A, 0x1D, 255)
-    };
-    let ink = Color::from_rgba8(0x1B, 0x11, 0x10, 255);
-
-    let mut arch = PathBuilder::new();
-    arch.move_to(188.0, 180.0);
-    arch.cubic_to(188.0, 52.0, 232.0, 14.0, 299.0, 14.0);
-    arch.cubic_to(366.0, 14.0, 410.0, 52.0, 410.0, 180.0);
-    if let Some(p) = arch.finish() {
-        let mut p_ink = Paint::default();
-        p_ink.set_color(ink);
-        p_ink.anti_alias = true;
-        pm.stroke_path(&p, &p_ink, &Stroke { width: 19.0, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-        let mut p_sh = Paint::default();
-        p_sh.set_color(shell);
-        p_sh.anti_alias = true;
-        pm.stroke_path(&p, &p_sh, &Stroke { width: 12.0, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-    }
-
-    let mut pad = PathBuilder::new();
-    pad.move_to(248.0, 25.0);
-    pad.cubic_to(266.0, 16.0, 332.0, 16.0, 350.0, 25.0);
-    if let Some(p) = pad.finish() {
-        let mut pp = Paint::default();
-        pp.set_color(accent);
-        pp.anti_alias = true;
-        pm.stroke_path(&p, &pp, &Stroke { width: 7.5, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-    }
-    let mut hi = PathBuilder::new();
-    hi.move_to(258.0, 20.0);
-    hi.cubic_to(274.0, 14.0, 324.0, 14.0, 340.0, 20.0);
-    if let Some(p) = hi.finish() {
-        let mut ph = Paint::default();
-        ph.set_color(shell_hi);
-        ph.anti_alias = true;
-        pm.stroke_path(&p, &ph, &Stroke { width: 2.2, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-    }
-
-    // Left & right earcups
-    for (cx, rot, is_left) in [(186.0_f32, -8.0_f32, true), (412.0_f32, 8.0_f32, false)] {
-        let tf_e = tf.pre_translate(cx, 184.0).pre_rotate(rot);
-        fill_round_rect(pm, -18.0, -34.0, 36.0, 68.0, 16.0, shell, Some((ink, 4.2)), tf_e);
-        fill_round_rect(pm, if is_left { 6.0 } else { -18.0 }, -28.0, 12.0, 56.0, 6.0, cushion, Some((ink, 3.2)), tf_e);
-        let ax = if is_left { -6.0 } else { 6.0 };
-        let mut ob = PathBuilder::new();
-        ob.push_oval(Rect::from_xywh(ax - 7.5, -18.0, 15.0, 36.0).unwrap());
-        if let Some(p) = ob.finish() {
-            let mut pa = Paint::default();
-            pa.set_color(accent);
-            pa.anti_alias = true;
-            pm.fill_path(&p, &pa, FillRule::Winding, tf_e, None);
-            let mut pi = Paint::default();
-            pi.set_color(ink);
-            pi.anti_alias = true;
-            pm.stroke_path(&p, &pi, &Stroke { width: 2.6, ..Stroke::default() }, tf_e, None);
-        }
-        let mut gb = PathBuilder::new();
-        gb.push_oval(Rect::from_xywh(ax - 2.6, -11.5, 5.2, 15.0).unwrap());
-        if let Some(p) = gb.finish() {
-            let mut pg = Paint::default();
-            pg.set_color(accent_glow);
-            pg.anti_alias = true;
-            pm.fill_path(&p, &pg, FillRule::Winding, tf_e, None);
-        }
-    }
-
-    // Mic boom
-    let mut mic = PathBuilder::new();
-    mic.move_to(180.0, 206.0);
-    mic.quad_to(192.0, 238.0, 232.0, 238.0);
-    if let Some(p) = mic.finish() {
-        let mut pi = Paint::default();
-        pi.set_color(ink);
-        pi.anti_alias = true;
-        pm.stroke_path(&p, &pi, &Stroke { width: 8.5, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-        let mut ps = Paint::default();
-        ps.set_color(shell);
-        ps.anti_alias = true;
-        pm.stroke_path(&p, &ps, &Stroke { width: 3.8, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-    }
-    let mut mb = PathBuilder::new();
-    mb.push_oval(Rect::from_xywh(227.0, 231.8, 18.0, 12.4).unwrap());
-    if let Some(p) = mb.finish() {
-        let mut pc = Paint::default();
-        pc.set_color(cushion);
-        pc.anti_alias = true;
-        pm.fill_path(&p, &pc, FillRule::Winding, tf, None);
-        let mut pi = Paint::default();
-        pi.set_color(ink);
-        pi.anti_alias = true;
-        pm.stroke_path(&p, &pi, &Stroke { width: 3.0, ..Stroke::default() }, tf, None);
-    }
-    let mut led = PathBuilder::new();
-    led.push_circle(240.0, 236.5, 2.1);
-    if let Some(p) = led.finish() {
-        let mut pg = Paint::default();
-        pg.set_color(accent_glow);
-        pg.anti_alias = true;
-        pm.fill_path(&p, &pg, FillRule::Winding, tf, None);
-    }
-}
-
-fn draw_hat_vec(pm: &mut Pixmap, kind: &str, tf: Transform) {
-    let ink = Color::from_rgba8(0x1B, 0x11, 0x10, 255);
-    let mut stroke_ink = Paint::default();
-    stroke_ink.set_color(ink);
-    stroke_ink.anti_alias = true;
-
-    match kind {
-        "beanie" => {
-            let mut pom = PathBuilder::new();
-            pom.push_circle(299.0, 11.0, 14.0);
-            if let Some(p) = pom.finish() {
-                let mut pf = Paint::default();
-                pf.set_color(Color::from_rgba8(0xF4, 0x8F, 0x5C, 255));
-                pf.anti_alias = true;
-                pm.fill_path(&p, &pf, FillRule::Winding, tf, None);
-                pm.stroke_path(&p, &stroke_ink, &Stroke { width: 4.2, ..Stroke::default() }, tf, None);
-            }
-            let mut dome = PathBuilder::new();
-            dome.move_to(206.0, 82.0);
-            dome.cubic_to(208.0, 34.0, 246.0, 16.0, 299.0, 16.0);
-            dome.cubic_to(352.0, 16.0, 390.0, 34.0, 392.0, 82.0);
-            dome.close();
-            if let Some(p) = dome.finish() {
-                let mut pf = Paint::default();
-                pf.set_color(Color::from_rgba8(0xF0, 0x7C, 0x42, 255));
-                pf.anti_alias = true;
-                pm.fill_path(&p, &pf, FillRule::Winding, tf, None);
-                pm.stroke_path(&p, &stroke_ink, &Stroke { width: 4.6, ..Stroke::default() }, tf, None);
-            }
-            let mut rib_p = Paint::default();
-            rib_p.set_color(Color::from_rgba8(0xC9, 0x59, 0x24, 150));
-            rib_p.anti_alias = true;
-            for (x0, cx0, cx1, x1) in [
-                (244.0_f32, 238.0, 234.0, 234.0),
-                (272.0, 268.0, 266.0, 266.0),
-                (299.0, 299.0, 299.0, 299.0),
-                (326.0, 330.0, 332.0, 332.0),
-                (354.0, 360.0, 364.0, 364.0),
-            ] {
-                let mut rb = PathBuilder::new();
-                rb.move_to(x0, 27.0);
-                rb.cubic_to(cx0, 44.0, cx1, 62.0, x1, 76.0);
-                if let Some(p) = rb.finish() {
-                    pm.stroke_path(&p, &rib_p, &Stroke { width: 2.6, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-                }
-            }
-            let mut cuff = PathBuilder::new();
-            cuff.move_to(198.0, 86.0);
-            cuff.cubic_to(198.0, 72.0, 222.0, 68.0, 299.0, 68.0);
-            cuff.cubic_to(376.0, 68.0, 400.0, 72.0, 400.0, 86.0);
-            cuff.line_to(396.0, 102.0);
-            cuff.cubic_to(384.0, 96.0, 214.0, 96.0, 202.0, 102.0);
-            cuff.close();
-            if let Some(p) = cuff.finish() {
-                let mut pf = Paint::default();
-                pf.set_color(Color::from_rgba8(0xD9, 0x64, 0x2A, 255));
-                pf.anti_alias = true;
-                pm.fill_path(&p, &pf, FillRule::Winding, tf, None);
-                pm.stroke_path(&p, &stroke_ink, &Stroke { width: 4.6, ..Stroke::default() }, tf, None);
-            }
-        }
-        "crown" => {
-            let tf_c = tf.pre_translate(299.0, 44.0).pre_rotate(-6.0);
-            let mut cb = PathBuilder::new();
-            cb.move_to(-54.0, 18.0);
-            cb.line_to(-62.0, -26.0);
-            cb.line_to(-26.0, 0.0);
-            cb.line_to(0.0, -38.0);
-            cb.line_to(26.0, 0.0);
-            cb.line_to(62.0, -26.0);
-            cb.line_to(54.0, 18.0);
-            cb.cubic_to(36.0, 26.0, -36.0, 26.0, -54.0, 18.0);
-            cb.close();
-            if let Some(p) = cb.finish() {
-                let mut pf = Paint::default();
-                pf.set_color(Color::from_rgba8(0xF7, 0xC2, 0x3B, 255));
-                pf.anti_alias = true;
-                pm.fill_path(&p, &pf, FillRule::Winding, tf_c, None);
-                pm.stroke_path(&p, &stroke_ink, &Stroke { width: 4.6, ..Stroke::default() }, tf_c, None);
-            }
-            let mut band = PathBuilder::new();
-            band.move_to(-52.0, 10.0);
-            band.cubic_to(-30.0, 17.0, 30.0, 17.0, 52.0, 10.0);
-            band.line_to(54.0, 19.0);
-            band.cubic_to(32.0, 26.0, -32.0, 26.0, -54.0, 19.0);
-            band.close();
-            if let Some(p) = band.finish() {
-                let mut pf = Paint::default();
-                pf.set_color(Color::from_rgba8(0xD9, 0x8B, 0x14, 255));
-                pf.anti_alias = true;
-                pm.fill_path(&p, &pf, FillRule::Winding, tf_c, None);
-                pm.stroke_path(&p, &stroke_ink, &Stroke { width: 3.2, ..Stroke::default() }, tf_c, None);
-            }
-            for (ox, oy, r) in [(-62.0_f32, -28.0_f32, 6.5_f32), (0.0, -40.0, 7.5), (62.0, -28.0, 6.5)] {
-                let mut ob = PathBuilder::new();
-                ob.push_circle(ox, oy, r);
-                if let Some(p) = ob.finish() {
-                    let mut pf = Paint::default();
-                    pf.set_color(Color::from_rgba8(0xFF, 0xE0, 0x7D, 255));
-                    pf.anti_alias = true;
-                    pm.fill_path(&p, &pf, FillRule::Winding, tf_c, None);
-                    pm.stroke_path(&p, &stroke_ink, &Stroke { width: 3.2, ..Stroke::default() }, tf_c, None);
-                }
-            }
-            for (jx, jy, r, col) in [
-                (-24.0_f32, 14.0_f32, 5.0_f32, Color::from_rgba8(0xE6, 0x5A, 0x4F, 255)),
-                (0.0, 15.0, 5.8, Color::from_rgba8(0x4F, 0xB2, 0x8D, 255)),
-                (24.0, 14.0, 5.0, Color::from_rgba8(0x4C, 0x93, 0xE8, 255)),
-            ] {
-                let mut jb = PathBuilder::new();
-                jb.push_circle(jx, jy, r);
-                if let Some(p) = jb.finish() {
-                    let mut pf = Paint::default();
-                    pf.set_color(col);
-                    pf.anti_alias = true;
-                    pm.fill_path(&p, &pf, FillRule::Winding, tf_c, None);
-                    pm.stroke_path(&p, &stroke_ink, &Stroke { width: 2.2, ..Stroke::default() }, tf_c, None);
-                }
-            }
-        }
-        "catears" => {
-            let mut hb = PathBuilder::new();
-            hb.move_to(214.0, 76.0);
-            hb.cubic_to(236.0, 36.0, 362.0, 36.0, 384.0, 76.0);
-            if let Some(p) = hb.finish() {
-                pm.stroke_path(&p, &stroke_ink, &Stroke { width: 11.0, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-                let mut ps = Paint::default();
-                ps.set_color(Color::from_rgba8(0x2C, 0x30, 0x34, 255));
-                ps.anti_alias = true;
-                pm.stroke_path(&p, &ps, &Stroke { width: 5.5, line_cap: LineCap::Round, ..Stroke::default() }, tf, None);
-            }
-            for (ex, rot) in [(230.0_f32, -20.0_f32), (368.0_f32, 20.0_f32)] {
-                let tf_e = tf.pre_translate(ex, 44.0).pre_rotate(rot);
-                let mut outer = PathBuilder::new();
-                outer.move_to(-30.0, 22.0);
-                outer.line_to(-4.0, -32.0);
-                outer.quad_to(2.0, -40.0, 8.0, -30.0);
-                outer.line_to(28.0, 20.0);
-                outer.cubic_to(12.0, 26.0, -14.0, 27.0, -30.0, 22.0);
-                outer.close();
-                if let Some(p) = outer.finish() {
-                    let mut pf = Paint::default();
-                    pf.set_color(Color::from_rgba8(0x2C, 0x30, 0x34, 255));
-                    pf.anti_alias = true;
-                    pm.fill_path(&p, &pf, FillRule::Winding, tf_e, None);
-                    pm.stroke_path(&p, &stroke_ink, &Stroke { width: 4.6, ..Stroke::default() }, tf_e, None);
-                }
-                let mut inner = PathBuilder::new();
-                inner.move_to(-16.0, 16.0);
-                inner.line_to(0.0, -18.0);
-                inner.line_to(15.0, 15.0);
-                inner.cubic_to(5.0, 18.0, -6.0, 18.0, -16.0, 16.0);
-                inner.close();
-                if let Some(p) = inner.finish() {
-                    let mut pf = Paint::default();
-                    pf.set_color(Color::from_rgba8(0xF7, 0xA7, 0xB8, 255));
-                    pf.anti_alias = true;
-                    pm.fill_path(&p, &pf, FillRule::Winding, tf_e, None);
-                    pm.stroke_path(&p, &stroke_ink, &Stroke { width: 2.4, ..Stroke::default() }, tf_e, None);
-                }
-            }
-        }
-        _ => {}
-    }
+    let dy = oy + entry.y * scale + bounce_plus_shake_dy * scale;
+    blit_rgba_exact(pm, img, dx, dy, mirror, opacity);
 }
 
 fn draw_hammer_and_paw(
@@ -1237,6 +984,7 @@ impl VCamRenderer {
             cached_bg_rgba: None,
             cached_acc_path: String::new(),
             cached_acc_img: None,
+            cached_acc_sprites: HashMap::new(),
             cached_desk_key: None,
             cached_desk_y: 0,
             cached_desk_pm: None,
@@ -1443,7 +1191,7 @@ impl VCamRenderer {
             (shake_dy * 10.0).round() as i16,
         );
         let cfg_key = format!(
-            "{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            "{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             cfg.tap_style,
             mode.keymap_tag(),
             cfg.mirror_character,
@@ -1453,6 +1201,10 @@ impl VCamRenderer {
             cfg.vcam_bg_image,
             cfg.acc_hat,
             cfg.acc_headset,
+            cfg.acc_glasses,
+            cfg.acc_mask,
+            cfg.acc_wings,
+            cfg.acc_extra,
             cfg.acc_custom_path,
             cfg.acc_custom_x,
             cfg.acc_custom_y,
@@ -1551,6 +1303,21 @@ impl VCamRenderer {
             }
         }
 
+        draw_acc_sprite(
+            &mut self.cached_acc_sprites,
+            &mut self.pixmap,
+            "wings",
+            &cfg.acc_wings,
+            ox,
+            oy,
+            draw_w,
+            scale,
+            shake_dx,
+            bounce + shake_dy,
+            cfg.mirror_character,
+            opacity,
+        );
+
         let cool_img = &self.cached_cool_imgs.as_ref().unwrap()[cool_idx];
         blit_rgba_exact(&mut self.pixmap, cool_img, bx, by, cfg.mirror_character, opacity);
 
@@ -1560,11 +1327,16 @@ impl VCamRenderer {
             Transform::from_translate(ox, oy).pre_scale(scale, scale)
         };
 
-        // 2b. Crisp vector headset & hat locked to Cool's head bounce/shake (hat auto-hides on Ketiban)
-        let tf_head = tf_scene.pre_translate(shake_dx, bounce + shake_dy);
-        draw_headset_vec(&mut self.pixmap, &cfg.acc_headset, tf_head);
+        // 2b. Unified 2x PNG accessories locked to Cool's bounce/shake (hat & devil horns auto-hide on Ketiban)
+        let head_dy = bounce + shake_dy;
+        draw_acc_sprite(&mut self.cached_acc_sprites, &mut self.pixmap, "mask", &cfg.acc_mask, ox, oy, draw_w, scale, shake_dx, head_dy, cfg.mirror_character, opacity);
+        draw_acc_sprite(&mut self.cached_acc_sprites, &mut self.pixmap, "glasses", &cfg.acc_glasses, ox, oy, draw_w, scale, shake_dx, head_dy, cfg.mirror_character, opacity);
+        draw_acc_sprite(&mut self.cached_acc_sprites, &mut self.pixmap, "headset", &cfg.acc_headset, ox, oy, draw_w, scale, shake_dx, head_dy, cfg.mirror_character, opacity);
         if cool_expr != CoolExpr::Ketiban {
-            draw_hat_vec(&mut self.pixmap, &cfg.acc_hat, tf_head);
+            draw_acc_sprite(&mut self.cached_acc_sprites, &mut self.pixmap, "hat", &cfg.acc_hat, ox, oy, draw_w, scale, shake_dx, head_dy, cfg.mirror_character, opacity);
+        }
+        if !(cool_expr == CoolExpr::Ketiban && cfg.acc_extra == "devil_horns") {
+            draw_acc_sprite(&mut self.cached_acc_sprites, &mut self.pixmap, "extra", &cfg.acc_extra, ox, oy, draw_w, scale, shake_dx, head_dy, cfg.mirror_character, opacity);
         }
 
         // 3. Cached supersampled beveled cream desk + compact 15-key keyboard

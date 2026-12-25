@@ -40,9 +40,29 @@
 | :---: | :---: |
 | <img src="docs/screenshots/stream-output.png" alt="Glen Dongo Stream Output" width="100%" /> | <img src="docs/screenshots/appearance-light.png" alt="Glen Dongo Appearance Light Sky" width="100%" /> |
 
-| Aksesoris Karakter (Sinkron ke VCam) | Halaman About & Info Sistem Live |
+| Aksesoris Karakter · 6 Kategori (37 Item) | Combo Aksesoris Live (`Main`) |
 | :---: | :---: |
-| <img src="docs/screenshots/accessories.png" alt="Glen Dongo Aksesoris Karakter" width="100%" /> | <img src="docs/screenshots/about.png" alt="Glen Dongo About" width="100%" /> |
+| <img src="docs/screenshots/accessories.png" alt="Glen Dongo Aksesoris Karakter v2" width="100%" /> | <img src="docs/screenshots/main-combo.png" alt="Glen Dongo Main Tab - Combo Aksesoris" width="100%" /> |
+
+<p align="center">
+  <strong>Halaman About &amp; Info Sistem Live</strong><br />
+  <img src="docs/screenshots/about.png" alt="Glen Dongo About" width="68%" />
+</p>
+
+---: | :---: |
+| <img src="docs/screenshots/main-kaget.png" alt="Glen Dongo Main Tab - Reaksi W" width="100%" /> | <img src="docs/screenshots/main-ketiban.png" alt="Glen Dongo Main Tab - Reaksi Space" width="100%" /> |
+
+| Stream Output · Chroma Key & Preset Resolusi | Appearance · Mode Terang & Warna Aksen |
+| :---: | :---: |
+| <img src="docs/screenshots/stream-output.png" alt="Glen Dongo Stream Output" width="100%" /> | <img src="docs/screenshots/appearance-light.png" alt="Glen Dongo Appearance Light Sky" width="100%" /> |
+
+| Aksesoris Karakter · 6 Kategori (37 Item) | Combo Aksesoris Live (`Main`) |
+| :---: | :---: |
+| <img src="docs/screenshots/accessories.png" alt="Glen Dongo Aksesoris Karakter v2" width="100%" /> | <img src="docs/screenshots/main-combo.png" alt="Glen Dongo Main Tab - Combo Aksesoris" width="100%" /> |
+
+| Halaman About & Info Sistem Live | Stream Output · Chroma Key & Preset Resolusi |
+| :---: | :---: |
+| <img src="docs/screenshots/about.png" alt="Glen Dongo About" width="100%" /> | <img src="docs/screenshots/stream-output.png" alt="Glen Dongo Stream Output" width="100%" /> |
 
 ---
 
@@ -54,7 +74,7 @@
 | **Multi-Resolusi & FPS** | Preset `9:16` (`720×1280`, `1080×1920`) dan `16:9` (`1280×720`, `1920×1080`) di `30` atau `60 FPS`. |
 | **Reaksi & Ekspresi Otomatis** | Gaya ketuk **Palu** atau **Tangan**, ekspresi otomatis (`W`/`A` kaget, `S`/`D` ketawa, `Space` ketiban palu), plus gerak & klik mouse. |
 | **Keyboard Ringkas Fleksibel** | Arah huruf **Tegak** atau **Terbalik** (gaya Bongo Cat), posisi keyboard **Kiri** atau **Kanan**, dengan efek tekan & nyala keycap presisi. |
-| **Aksesoris Tersinkron** | Topi (**Beanie**, **Mahkota**, **Telinga Kucing** — otomatis tersembunyi saat `Space`), headset (**Gaming**, **Matcha**), serta upload **PNG kustom offline** (`X/Y`, ukuran, layer `Depan`/`Belakang`). |
+| **Aksesoris Tersinkron (37 Item)** | **6 kategori** — **Topi** (13 model, auto-sembunyi saat `Space`), **Headset** (7), **Kacamata** (5), **Masker** (6), **Sayap** (2 di belakang badan), **Lainnya** (Tanduk Iblis, Kilau Bintang, Pita Merah, Teru Bozu), plus upload **PNG kustom offline**. |
 | **Tema & Personalisasi** | Mode **Terang** & **Gelap (Warm Moss)**, 4 warna aksen (**Tangerine**, **Matcha**, **Sky**, **Plum**), **Mirror Karakter**, kecepatan animasi, dan opacity. |
 | **Performa Ringan** | Compositor native Rust tanpa kirim frame lewat IPC Tauri, berhenti merender saat diam, dan menutup bersih tanpa proses tersisa. |
 
@@ -71,7 +91,7 @@
 
 ## Instalasi & Sambung ke TikTok LIVE Studio
 
-1. Unduh installer **`Gelndongo.by.c.exe`** dari halaman [**GitHub Releases terbaru**](https://github.com/Chaerlyn05/glen-dongo/releases/latest) *(Windows 10/11 64-bit)*.
+1. Unduh installer **`Gelndongo.by.c.v2.exe`** dari halaman [**GitHub Releases terbaru**](https://github.com/Chaerlyn05/glen-dongo/releases/latest) *(Windows 10/11 64-bit)*.
 2. Jalankan installer — tidak meminta hak Administrator saat instalasi (`currentUser`), dan `glen_dongo_vcam.dll` otomatis terpasang di sebelah `glen-dongo.exe`.
 3. Buka **Glen Dongo**, masuk ke tab **Stream Output**, lalu klik **Pasang Kamera Virtual** *(akan muncul prompt UAC resmi Windows untuk mendaftarkan DirectShow filter via `regsvr32`)*.
 4. Pilih format output (`9:16` atau `16:9`, `720p` atau `1080p`, `30` atau `60 FPS`), lalu klik **Start Virtual Cam**.
@@ -140,8 +160,8 @@ npx tauri build
 ```text
 .
 ├── src/                    # Frontend TypeScript (UI, preview stage, aksesoris SVG, tema)
-├── public/                 # Font OFL offline (Fredoka & Nunito) + sprite layer PNG/JSON
-├── src-tauri/src/          # Backend Rust (input_hook, settings, vcam, vcam_render)
+├── public/                 # Font OFL offline (Fredoka & Nunito), layer PNG/JSON, & 37 sprite aksesoris 2x
+├── src-tauri/src/          # Backend Rust (input_hook, settings, vcam, vcam_render, acc_sprites)
 ├── vcam-dll/               # Source C++ DirectShow Virtual Camera filter + DLL hasil build
 └── docs/screenshots/       # Dokumentasi visual aplikasi
 ```
