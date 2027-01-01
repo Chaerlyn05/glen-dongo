@@ -1,6 +1,6 @@
 [package]
 name = "glen-dongo"
-version = "0.2.0"
+version = "0.2.1"
 description = "Glen Dongo desktop streaming companion"
 authors = ["Cahya"]
 edition = "2021"

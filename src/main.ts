@@ -602,7 +602,7 @@ async function initMain(): Promise<void> {
           <div class="about-hero-body">
             <div class="about-title-row">
               <span class="about-title">Glen Dongo</span>
-              <span class="about-badge accent">v0.2.0</span>
+              <span class="about-badge accent">v0.2.1</span>
               <span class="about-badge safe">100% Offline</span>
               <span class="about-badge">Virtual Camera</span>
             </div>
@@ -651,7 +651,7 @@ async function initMain(): Promise<void> {
             <div class="card about-card" style="flex:1">
               <div class="card-title">${ICONS.info}<span>Info &amp; Status Sistem</span></div>
               <div class="about-kv-list">
-                <div class="about-kv"><span>Versi Aplikasi</span><strong>0.2.0</strong></div>
+                <div class="about-kv"><span>Versi Aplikasi</span><strong>0.2.1</strong></div>
                 <div class="about-kv"><span>Kamera Virtual</span><span class="pill ${badge.cls}"><span class="dot"></span>${badge.label}</span></div>
                 <div class="about-kv"><span>Nama Device</span><strong title="${esc(vcam.device_name)}">Glen Dongo VCam</strong></div>
                 <div class="about-kv"><span>Output Saat Ini</span><strong>${cfg.vcam_width}×${cfg.vcam_height} · ${cfg.vcam_fps} FPS</strong></div>
@@ -863,7 +863,7 @@ async function initMain(): Promise<void> {
     document.getElementById("btn-about-copy")?.addEventListener("click", async (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
       const summary = [
-        "Glen Dongo v0.2.0 (Windows 64-bit, offline)",
+        "Glen Dongo v0.2.1 (Windows 64-bit, offline)",
         `ID: id.glendongo.companion`,
         `Virtual Camera: ${vcam.device_name} (${vcam.state})`,
         `Output: ${cfg.vcam_width}x${cfg.vcam_height} @ ${cfg.vcam_fps} FPS`,

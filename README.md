@@ -91,7 +91,7 @@
 
 ## Instalasi & Sambung ke TikTok LIVE Studio
 
-1. Unduh installer **`Gelndongo.by.c.v2.exe`** dari halaman [**GitHub Releases terbaru**](https://github.com/Chaerlyn05/glen-dongo/releases/latest) *(Windows 10/11 64-bit)*.
+1. Unduh installer **`Gelndongo.by.c.v2.1.exe`** dari halaman [**GitHub Releases terbaru**](https://github.com/Chaerlyn05/glen-dongo/releases/latest) *(Windows 10/11 64-bit)*.
 2. Jalankan installer — tidak meminta hak Administrator saat instalasi (`currentUser`), dan `glen_dongo_vcam.dll` otomatis terpasang di sebelah `glen-dongo.exe`.
 3. Buka **Glen Dongo**, masuk ke tab **Stream Output**, lalu klik **Pasang Kamera Virtual** *(akan muncul prompt UAC resmi Windows untuk mendaftarkan DirectShow filter via `regsvr32`)*.
 4. Pilih format output (`9:16` atau `16:9`, `720p` atau `1080p`, `30` atau `60 FPS`), lalu klik **Start Virtual Cam**.

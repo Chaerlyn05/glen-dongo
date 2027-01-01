@@ -1814,15 +1814,22 @@ input[type="range"]::-webkit-slider-thumb {
 
 .note-banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
   background: var(--warning-soft);
   border: 1px solid var(--warning-border);
   border-radius: 10px;
   padding: 6px 10px;
   color: var(--warning);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
+  line-height: 1.32;
+}
+
+.note-banner span,
+.error-banner span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .note-banner svg {

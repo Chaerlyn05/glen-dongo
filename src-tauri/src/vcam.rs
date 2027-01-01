@@ -19,6 +19,7 @@ use tauri::{AppHandle, Emitter};
 
 pub const DEVICE_NAME: &str = "Glen Dongo Virtual Camera";
 const CLSID_STR: &str = "{D8C7A1F2-4B6E-4E91-9A3C-7F2B5D8E1A40}";
+const CAT_VIDEO_INPUT_STR: &str = "{860BB310-5D01-11D0-BD3B-00A0C911CE86}";
 const SHM_MAGIC: u32 = 0x4744_5643; // "GDVC"
 const SHM_VERSION: u32 = 1;
 const MAX_W: usize = 1920;
@@ -74,12 +75,95 @@ pub fn find_dll_path() -> PathBuf {
     PathBuf::from("glen_dongo_vcam.dll")
 }
 
+fn parse_reg_dll_path(raw: &str) -> Option<String> {
+    let cleaned = raw.trim_matches(|c: char| c == '\0' || c.is_whitespace() || c == '"');
+    if cleaned.is_empty() {
+        None
+    } else {
+        Some(cleaned.to_string())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum RegState {
+    Missing,
+    MissingCategory(String),
+    StaleDll(String),
+    Ok(String),
+}
+
+fn eval_registration(reg_dll: Option<&str>, has_category: bool) -> RegState {
+    let Some(raw) = reg_dll else {
+        return RegState::Missing;
+    };
+    let Some(path_str) = parse_reg_dll_path(raw) else {
+        return RegState::Missing;
+    };
+    if !std::path::Path::new(&path_str).is_file() {
+        return RegState::StaleDll(path_str);
+    }
+    if !has_category {
+        return RegState::MissingCategory(path_str);
+    }
+    RegState::Ok(path_str)
+}
+
 #[cfg(windows)]
-pub fn is_installed() -> bool {
+fn read_registered_dll_path() -> Option<String> {
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CLASSES_ROOT, KEY_READ, REG_SZ,
+    };
+    let sub: Vec<u16> = format!("CLSID\\{CLSID_STR}\\InprocServer32\0")
+        .encode_utf16()
+        .collect();
+    let mut k: HKEY = std::ptr::null_mut();
+    unsafe {
+        if RegOpenKeyExW(HKEY_CLASSES_ROOT, sub.as_ptr(), 0, KEY_READ, &mut k) != 0 {
+            return None;
+        }
+        let mut val_type: u32 = 0;
+        let mut byte_len: u32 = 0;
+        let q1 = RegQueryValueExW(
+            k,
+            std::ptr::null(),
+            std::ptr::null(),
+            &mut val_type,
+            std::ptr::null_mut(),
+            &mut byte_len,
+        );
+        if q1 != 0 || byte_len == 0 || (val_type != REG_SZ && val_type != 2 /* REG_EXPAND_SZ */) {
+            RegCloseKey(k);
+            return None;
+        }
+        let word_len = (byte_len as usize).div_ceil(2) + 1;
+        let mut buf: Vec<u16> = vec![0; word_len];
+        let mut actual_bytes: u32 = (word_len * 2) as u32;
+        let q2 = RegQueryValueExW(
+            k,
+            std::ptr::null(),
+            std::ptr::null(),
+            &mut val_type,
+            buf.as_mut_ptr() as *mut u8,
+            &mut actual_bytes,
+        );
+        RegCloseKey(k);
+        if q2 != 0 {
+            return None;
+        }
+        let words = (actual_bytes as usize / 2).min(buf.len());
+        let decoded = String::from_utf16_lossy(&buf[..words]);
+        parse_reg_dll_path(&decoded)
+    }
+}
+
+#[cfg(windows)]
+fn has_video_capture_category() -> bool {
     use windows_sys::Win32::System::Registry::{
         RegCloseKey, RegOpenKeyExW, HKEY, HKEY_CLASSES_ROOT, KEY_READ,
     };
-    let sub: Vec<u16> = format!("CLSID\\{CLSID_STR}\0").encode_utf16().collect();
+    let sub: Vec<u16> = format!("CLSID\\{CAT_VIDEO_INPUT_STR}\\Instance\\{CLSID_STR}\0")
+        .encode_utf16()
+        .collect();
     let mut k: HKEY = std::ptr::null_mut();
     unsafe {
         if RegOpenKeyExW(HKEY_CLASSES_ROOT, sub.as_ptr(), 0, KEY_READ, &mut k) == 0 {
@@ -90,24 +174,46 @@ pub fn is_installed() -> bool {
     false
 }
 
+#[cfg(windows)]
+fn registration_state() -> RegState {
+    let reg_dll = read_registered_dll_path();
+    let has_cat = has_video_capture_category();
+    eval_registration(reg_dll.as_deref(), has_cat)
+}
+
 #[cfg(not(windows))]
+fn registration_state() -> RegState {
+    RegState::Missing
+}
+
 pub fn is_installed() -> bool {
-    false
+    matches!(registration_state(), RegState::Ok(_))
 }
 
 pub fn status(cfg: &AppSettings) -> VcamStatus {
-    let installed = is_installed();
+    let reg = registration_state();
+    let installed = matches!(reg, RegState::Ok(_));
     let dll = find_dll_path().to_string_lossy().to_string();
     let err = LAST_ERROR.lock().ok().and_then(|e| e.clone());
     let (state, message) = if let Some(msg) = err {
         ("error", msg)
+    } else if !installed {
+        // Never report active when the registered DLL or category key is missing
+        if RUNNING.load(Ordering::Relaxed) {
+            stop();
+        }
+        let msg = match reg {
+            RegState::StaleDll(old) => format!(
+                "DLL kamera virtual yang terdaftar sudah hilang ({old}). Klik \"Pasang Kamera Virtual\" (prompt UAC resmi Windows) untuk memperbaiki pendaftaran."
+            ),
+            RegState::MissingCategory(_) => {
+                "Registrasi kategori kamera video DirectShow belum lengkap. Klik \"Pasang Kamera Virtual\" untuk mendaftarkan ulang agar muncul di TikTok LIVE Studio.".into()
+            }
+            _ => "Kamera virtual belum terpasang. Klik \"Pasang Kamera Virtual\" (prompt UAC resmi Windows).".into(),
+        };
+        ("not_installed", msg)
     } else if RUNNING.load(Ordering::Relaxed) {
         ("active", "Mengirim frame ke Glen Dongo Virtual Camera.".into())
-    } else if !installed {
-        (
-            "not_installed",
-            "Kamera virtual belum terpasang. Klik \"Pasang Kamera Virtual\" (prompt UAC resmi Windows).".into(),
-        )
     } else {
         ("stopped", "Siap dijalankan. Klik \"Start Virtual Cam\".".into())
     };
@@ -381,4 +487,44 @@ pub fn stop() {
         let _ = jh.join();
     }
     RUNNING.store(false, Ordering::SeqCst);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_reg_dll_path_cleans_quotes_nuls_and_whitespace() {
+        assert_eq!(parse_reg_dll_path(""), None);
+        assert_eq!(parse_reg_dll_path("  \0\0  "), None);
+        assert_eq!(
+            parse_reg_dll_path("  \"C:\\App\\glen_dongo_vcam.dll\"\0\0 "),
+            Some("C:\\App\\glen_dongo_vcam.dll".to_string())
+        );
+    }
+
+    #[test]
+    fn eval_registration_detects_missing_stale_and_missing_category() {
+        assert_eq!(eval_registration(None, true), RegState::Missing);
+        assert_eq!(eval_registration(Some(""), true), RegState::Missing);
+
+        let missing_path = r"C:\definitely_missing_glen_dongo_12345\glen_dongo_vcam.dll";
+        assert_eq!(
+            eval_registration(Some(missing_path), true),
+            RegState::StaleDll(missing_path.to_string())
+        );
+
+        let tmp = std::env::temp_dir().join(format!("gd_vcam_test_{}.dll", std::process::id()));
+        std::fs::write(&tmp, b"stub").unwrap();
+        let tmp_str = tmp.to_string_lossy().to_string();
+        assert_eq!(
+            eval_registration(Some(&tmp_str), false),
+            RegState::MissingCategory(tmp_str.clone())
+        );
+        assert_eq!(
+            eval_registration(Some(&tmp_str), true),
+            RegState::Ok(tmp_str)
+        );
+        let _ = std::fs::remove_file(&tmp);
+    }
 }

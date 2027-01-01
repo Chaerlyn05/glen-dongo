@@ -1,7 +1,7 @@
 {
   "name": "glen-dongo",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Glen Dongo — Desktop companion for live streaming (Stage 1)",
   "type": "module",
   "scripts": {
